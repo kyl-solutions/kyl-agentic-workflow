@@ -1,0 +1,18 @@
+{
+  "name": "kylidescope",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/client",
+    "packages/server"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:client": "npm run dev -w packages/client",
+    "dev:server": "npm run dev -w packages/server",
+    "build": "npm run build -w packages/server && npm run build -w packages/client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

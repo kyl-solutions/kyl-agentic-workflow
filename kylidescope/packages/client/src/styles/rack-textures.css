@@ -1,0 +1,99 @@
+:root {
+  --rack-u: 60px;
+  --rack-width: 640px;
+  --rail-width: 24px;
+  --screw-size: 8px;
+}
+
+.rack-body-texture {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.02) 1px,
+      transparent 2px
+    ),
+    linear-gradient(180deg, #1a1a2e 0%, #0f0f23 100%);
+}
+
+.rack-rail-texture {
+  background: linear-gradient(
+    90deg,
+    #2a2a3a 0%,
+    #404055 40%,
+    #2a2a3a 100%
+  );
+  box-shadow: inset -1px 0 2px rgba(0, 0, 0, 0.5);
+}
+
+.rack-screw {
+  width: var(--screw-size);
+  height: var(--screw-size);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    #555 0%,
+    #333 50%,
+    #222 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.1),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.module-panel-front {
+  background: linear-gradient(180deg, #2d2d44 0%, #1e1e32 100%);
+  border: 1px solid #3a3a55;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.module-panel-back {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 4px,
+      rgba(0, 180, 80, 0.03) 4px,
+      rgba(0, 180, 80, 0.03) 5px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 4px,
+      rgba(0, 180, 80, 0.03) 4px,
+      rgba(0, 180, 80, 0.03) 5px
+    ),
+    #0a2210;
+}
+
+.rack-flip-container {
+  perspective: 2000px;
+  transform-style: preserve-3d;
+}
+
+.rack-flip-inner {
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.rack-flip-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.rack-flip-front,
+.rack-flip-back {
+  backface-visibility: hidden;
+}
+
+.rack-flip-back {
+  transform: rotateY(180deg);
+}
+
+/* Active cable animation */
+@keyframes dash-flow {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -14; }
+}

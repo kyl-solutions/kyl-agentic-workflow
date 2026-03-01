@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>KYLIDESCOPE v1</title>
+    <style>
+      body { font-family: Inter, Arial, sans-serif; margin: 0; height: 100vh; display: flex; }
+      .left { width: 220px; background:#0f172a; color:#fff; padding:12px; box-sizing:border-box }
+      .center { flex:1; padding:12px; display:flex; flex-direction:column }
+      .right { width:320px; border-left:1px solid #eee; padding:12px; box-sizing:border-box }
+      .rack-item { background:#111827; padding:8px; margin:6px 0; border-radius:6px }
+      textarea { width:100%; height:200px; font-family:monospace; font-size:13px }
+      input[type=text] { width:100%; padding:8px }
+      button { padding:8px 12px; margin-top:8px }
+      .trace { font-family:monospace; white-space:pre-wrap; background:#f6f8fa; padding:8px; border-radius:6px }
+    </style>
+  </head>
+  <body>
+    <div class="left">
+      <h3>Rack Modules</h3>
+      <div class="rack-item">Control Node</div>
+      <div class="rack-item">Compute: uppercase</div>
+      <div class="rack-item">Compute: reverse</div>
+      <div class="rack-item">Compute: increment</div>
+    </div>
+    <div class="center">
+      <h2>KYLIDESCOPE v1 — IDE + Chat (Prototype)</h2>
+      <div style="display:flex;gap:12px">
+        <div style="flex:1; display:flex; flex-direction:column; gap:12px">
+          <div style="display:flex; gap:12px; align-items:flex-start">
+            <div style="flex:1">
+              <label>Pipeline JSON</label>
+              <div id="canvasWrap" style="border:1px solid #e6e9ef; height:220px; position:relative; overflow:hidden; background:#fff">
+                <svg id="connections" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></svg>
+                <div id="canvas" style="position:absolute;left:0;top:0;width:100%;height:100%"></div>
+              </div>
+              <textarea id="pipeline"></textarea>
+            </div>
+            <div style="width:360px; display:flex; flex-direction:column">
+              <label>Chat (Claude-like)</label>
+              <div id="chat" style="flex:1; min-height:160px; height:220px; overflow:auto; background:#0b1220; color:#fff; padding:8px; border-radius:6px"></div>
+              <div style="display:flex; gap:8px; margin-top:8px">
+                <input id="chatInput" type="text" placeholder="Ask the agent..." style="flex:1;padding:8px" />
+                <button id="sendChat">Send</button>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px; align-items:flex-start">
+            <div style="flex:1">
+              <label>Run Input</label>
+              <input id="input" type="text" value="hello world" />
+              <label>Entry Node</label>
+              <input id="entry" type="text" value="n1" />
+              <button id="run">Run Inference</button>
+              <h4>Output</h4>
+              <div id="output" class="trace"></div>
+            </div>
+            <div style="width:320px">
+              <h4>Trace</h4>
+              <div id="trace" class="trace"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <h3>Inspector</h3>
+      <p>Use the pipeline JSON to describe nodes and connections. This prototype demonstrates the orchestration (control nodes) vs compute nodes so you can later attach hardware or services.</p>
+      <h4>Sample pipeline</h4>
+      <pre id="sample" class="trace"></pre>
+      <h4>Agent Lane</h4>
+      <div id="agent" class="trace">Agent idle</div>
+      <h4>Agent Log</h4>
+      <div id="agentLog" class="trace">—</div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
