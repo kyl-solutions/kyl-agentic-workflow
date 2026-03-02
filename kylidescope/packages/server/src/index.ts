@@ -9,14 +9,19 @@ import { chatRouter } from './routes/chat';
 import { configRouter } from './routes/config';
 import { healthRouter } from './routes/health';
 import { fsRouter } from './routes/fs';
+import { relayRouter } from './routes/relay';
 import { setupTerminalWs } from './terminal';
+import { loadSessions } from './relay/session-store';
 
 // Initialize provider registry
 registry.init();
 
+// Load relay sessions from disk
+loadSessions();
+
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '20mb' }));
 
 // Routes
 app.use('/api', inferRouter);
@@ -25,6 +30,7 @@ app.use('/api', chatRouter);
 app.use('/api', configRouter);
 app.use('/api', healthRouter);
 app.use('/api', fsRouter);
+app.use('/api', relayRouter);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'kylidescope-server', uptime: process.uptime() });

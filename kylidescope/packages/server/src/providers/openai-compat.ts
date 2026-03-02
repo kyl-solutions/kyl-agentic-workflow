@@ -23,7 +23,16 @@ export class OpenAICompatProvider implements InferenceProvider {
 
     const body = {
       model,
-      messages: messages.map(m => ({ role: m.role, content: m.content })),
+      messages: messages.map(m => ({
+        role: m.role,
+        content: typeof m.content === 'string'
+          ? m.content
+          : m.content.map(block =>
+              block.type === 'text'
+                ? { type: 'text' as const, text: block.text }
+                : { type: 'image_url' as const, image_url: { url: `data:${block.source.media_type};base64,${block.source.data}` } }
+            ),
+      })),
       max_tokens: options?.maxTokens || 4096,
       temperature: options?.temperature ?? 0.7,
       stream: true,

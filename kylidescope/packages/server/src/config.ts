@@ -12,6 +12,7 @@ export const env = {
   LM_STUDIO_URL: process.env.LM_STUDIO_URL || 'http://localhost:1234/v1',
   CREATIVE_NODE_URL: process.env.CREATIVE_NODE_URL || 'http://localhost:8000',
   PORT: parseInt(process.env.PORT || '3001', 10),
+  RELAY_AUTH_TOKEN: process.env.RELAY_AUTH_TOKEN || '',
 };
 
 // ─── Persisted config (config.json) ──────────────────────────────────────────
