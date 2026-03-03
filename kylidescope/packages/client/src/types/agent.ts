@@ -19,9 +19,19 @@ export interface AgentMessageResponse {
   actions: AgentAction[];
 }
 
+export interface ToolEvent {
+  type: 'tool_use' | 'tool_result';
+  name: string;
+  input?: Record<string, unknown>;
+  content?: string;
+  is_error?: boolean;
+}
+
 export interface AgentMessage {
   role: 'user' | 'agent';
   text: string;
   timestamp: string;
   actions?: AgentAction[];
+  toolEvents?: ToolEvent[];
+  thinking?: string;
 }

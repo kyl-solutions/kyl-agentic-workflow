@@ -11,14 +11,16 @@ import {
   getAllSessions,
   deleteSession,
   flushSessions,
+  updateSessionSummary,
 } from '../relay/session-store';
 import { routeChat, resolveModelForMachine } from '../engine/wire-router';
 import { loadConfig } from '../config';
 import { registry } from '../providers/registry';
 import type { ChatMessage, ContentBlock, RelaySSEEvent } from '../providers/types';
 import { AnthropicProvider } from '../providers/anthropic';
-import { getToolDefinitions } from '../engine/tool-definitions';
+import { getAllToolDefinitions } from '../engine/tool-definitions';
 import { getSystemPrompt } from '../engine/system-prompt';
+import { needsSummary, generateSummary } from '../engine/session-summary';
 
 export const relayRouter = Router();
 
@@ -55,6 +57,7 @@ relayRouter.get('/relay/sessions', (_req, res) => {
       machineId: s.machineId,
       model: s.model,
       messageCount: s.messages.length,
+      summary: s.summary || null,
       createdAt: s.createdAt,
       updatedAt: s.updatedAt,
     })),
@@ -234,7 +237,7 @@ relayRouter.post('/relay/chat', async (req, res) => {
     // Tool-aware path for Anthropic models
     if (mapping.provider.providerType === 'anthropic') {
       const provider = mapping.provider as AnthropicProvider;
-      const tools = getToolDefinitions();
+      const tools = getAllToolDefinitions();
       const systemPrompt = getSystemPrompt(session.machineId, mapping.modelId);
 
       const stream = provider.chatWithTools(historySlice, {
@@ -242,6 +245,7 @@ relayRouter.post('/relay/chat', async (req, res) => {
         maxTokens: 4096,
         systemPrompt,
         tools,
+        reflectRefine: true,
       });
 
       for await (const event of stream) {
@@ -273,10 +277,37 @@ relayRouter.post('/relay/chat', async (req, res) => {
     if (fullResponse) {
       appendMessage(session.id, { role: 'assistant', content: fullResponse });
       flushSessions();
+
+      // Fire-and-forget summary generation
+      const currentSession = getSession(session.id);
+      if (currentSession && needsSummary(currentSession)) {
+        generateSummary(currentSession).then(summary => {
+          if (summary) {
+            updateSessionSummary(currentSession.id, summary);
+            console.log(`[relay] Summary generated for session ${currentSession.id.slice(0, 8)}...`);
+          }
+        }).catch(() => { /* non-critical */ });
+      }
     }
   } catch (e) {
-    console.error('[relay] error:', e);
-    const errorMsg = e instanceof Error ? e.message : String(e);
+    console.error('[relay] error:', e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200));
+    let errorMsg = e instanceof Error ? e.message : String(e);
+    if (e && typeof e === 'object') {
+      if ('status' in e && typeof (e as { status: unknown }).status === 'number') {
+        const status = (e as { status: number }).status;
+        if (status === 529) errorMsg = 'Anthropic API is overloaded. Try again in a few seconds.';
+        else if (status === 429) errorMsg = 'Rate limited. Slow down and try again.';
+        else if (status === 401) errorMsg = 'Invalid API key. Check Settings.';
+      }
+      if ('error' in e) {
+        const body = (e as { error: Record<string, unknown> }).error;
+        const errType = body?.type || (body?.error as Record<string, unknown> | undefined)?.type;
+        if (errType === 'overloaded_error') errorMsg = 'Anthropic API is overloaded. Try again in a few seconds.';
+        else if (errType === 'rate_limit_error') errorMsg = 'Rate limited. Slow down and try again.';
+        else if (errType === 'authentication_error') errorMsg = 'Invalid API key. Check Settings.';
+      }
+    }
+    if (errorMsg.length > 150) errorMsg = errorMsg.slice(0, 150) + '...';
     res.write(`event: error\ndata: ${JSON.stringify({ message: errorMsg })}\n\n`);
   } finally {
     activeStreams.delete(session.id);

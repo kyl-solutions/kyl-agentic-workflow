@@ -3,8 +3,9 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 
-// Use same host:port as page (Vite proxies /ws → backend)
-const WS_URL = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws/terminal`;
+import { WS_BASE } from '@/lib/api';
+
+const WS_URL = `${WS_BASE}/ws/terminal`;
 
 export function XTerminal() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -22,27 +23,27 @@ export function XTerminal() {
       cursorBlink: true,
       cursorStyle: 'bar',
       theme: {
-        background: '#0a0a1a',
-        foreground: '#c8c8d8',
-        cursor: '#66e0a0',
-        cursorAccent: '#0a0a1a',
-        selectionBackground: '#334455',
-        black: '#0a0a1a',
-        red: '#ff6b6b',
-        green: '#66e0a0',
-        yellow: '#ffd93d',
-        blue: '#6b8aff',
-        magenta: '#c084fc',
-        cyan: '#67e8f9',
-        white: '#c8c8d8',
-        brightBlack: '#4a4a5a',
-        brightRed: '#ff8a8a',
-        brightGreen: '#88f0b8',
-        brightYellow: '#ffe066',
-        brightBlue: '#8aa8ff',
-        brightMagenta: '#d8a0ff',
-        brightCyan: '#88f0f0',
-        brightWhite: '#f0f0ff',
+        background: '#040A08',
+        foreground: '#B8D8C8',
+        cursor: '#3DFFA0',
+        cursorAccent: '#040A08',
+        selectionBackground: '#1A3D2C',
+        black: '#040A08',
+        red: '#FF6B6B',
+        green: '#66E0A0',
+        yellow: '#FFD93D',
+        blue: '#66E0A0',
+        magenta: '#88F0B8',
+        cyan: '#4AE88F',
+        white: '#B8D8C8',
+        brightBlack: '#1A3D2C',
+        brightRed: '#FF8A8A',
+        brightGreen: '#3DFFA0',
+        brightYellow: '#FFE066',
+        brightBlue: '#88F0B8',
+        brightMagenta: '#A8F0D0',
+        brightCyan: '#3DFFA0',
+        brightWhite: '#E0F5EA',
       },
     });
 
@@ -116,7 +117,7 @@ export function XTerminal() {
   }, []);
 
   return (
-    <div className="h-full w-full bg-[#0a0a1a] p-1">
+    <div className="h-full w-full bg-[#040A08] p-1">
       <div ref={containerRef} className="h-full w-full" />
     </div>
   );

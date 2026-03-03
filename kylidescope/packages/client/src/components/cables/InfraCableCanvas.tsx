@@ -5,13 +5,14 @@ import { Cable } from './Cable';
 
 interface Props {
   containerRef: RefObject<HTMLDivElement | null>;
+  isFlipping?: boolean;
 }
 
-export function InfraCableCanvas({ containerRef }: Props) {
+export function InfraCableCanvas({ containerRef, isFlipping }: Props) {
   const wires = useInfraStore(s => s.wires);
   const machines = useInfraStore(s => s.machines);
   const models = useInfraStore(s => s.models);
-  const activeWireId = useAgentStore(s => s.activeWireId);
+  const wireStates = useAgentStore(s => s.wireStates);
   const [positions, setPositions] = useState<Map<string, { x: number; y: number }>>(new Map());
 
   const recalc = useCallback(() => {
@@ -21,7 +22,8 @@ export function InfraCableCanvas({ containerRef }: Props) {
     const scrollTop = containerRef.current.scrollTop;
     const map = new Map<string, { x: number; y: number }>();
 
-    containerRef.current.querySelectorAll('[data-port-id]').forEach(el => {
+    // Only query ports inside back-face elements to avoid mirrored front-face positions
+    containerRef.current.querySelectorAll('[data-face="back"] [data-port-id]').forEach(el => {
       const id = el.getAttribute('data-port-id');
       if (!id) return;
       const r = el.getBoundingClientRect();
@@ -41,13 +43,23 @@ export function InfraCableCanvas({ containerRef }: Props) {
     const obs = new ResizeObserver(recalc);
     obs.observe(el);
     el.addEventListener('scroll', recalc);
-    // Also recalc after a short delay for layout settling
-    const t = setTimeout(recalc, 100);
-    return () => { obs.disconnect(); el.removeEventListener('scroll', recalc); clearTimeout(t); };
+    // Layout settling
+    const t1 = setTimeout(recalc, 100);
+    // Post-flip animation settling
+    const t2 = setTimeout(recalc, 1100);
+    return () => {
+      obs.disconnect();
+      el.removeEventListener('scroll', recalc);
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
   }, [containerRef, recalc, machines, models, wires]);
 
   return (
-    <svg className="absolute inset-0 pointer-events-none z-10" style={{ width: '100%', height: '100%' }}>
+    <svg
+      className={`absolute inset-0 pointer-events-none z-10 cable-canvas-enter ${!isFlipping ? 'visible' : ''}`}
+      style={{ width: '100%', height: '100%' }}
+    >
       {wires.map(wire => {
         const from = positions.get(wire.fromPortId);
         const to = positions.get(wire.toPortId);
@@ -60,7 +72,7 @@ export function InfraCableCanvas({ containerRef }: Props) {
             x2={to.x}
             y2={to.y}
             signalType={wire.signalType}
-            isActive={wire.id === activeWireId}
+            state={wireStates[wire.id] || 'idle'}
           />
         );
       })}

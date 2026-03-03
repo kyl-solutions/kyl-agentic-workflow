@@ -7,10 +7,10 @@ import { addCustomMachine } from '@/lib/api';
 import type { MachineInstance, MachineRole } from '@/types/machine';
 
 const ROLE_COLORS: Record<MachineRole, string> = {
-  ui: '#3b82f6',
-  dev: '#22c55e',
-  creative: '#a855f7',
-  client: '#f59e0b',
+  ui: '#66E0A0',
+  dev: '#3DFFA0',
+  creative: '#88F0B8',
+  client: '#4AE88F',
 };
 
 const ROLE_LABELS: Record<MachineRole, string> = {
@@ -21,21 +21,21 @@ const ROLE_LABELS: Record<MachineRole, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  online: '#22c55e',
-  offline: '#ef4444',
-  standby: '#f59e0b',
+  online: '#3DFFA0',
+  offline: '#FF6B6B',
+  standby: '#FFD93D',
 };
 
 const RESOURCE_ICONS: Record<string, string> = {
-  folder: '📁',
-  file: '📄',
-  vault: '🗄',
-  repo: '⟁',
-  url: '🔗',
+  folder: '/',
+  file: '.',
+  vault: '*',
+  repo: '>',
+  url: '~',
 };
 
-function MachineCard({ machine, isBack }: { machine: MachineInstance; isBack: boolean }) {
-  const { selectedMachineId, selectMachine, viewMode } = useInfraStore();
+function MachineCard({ machine, isBack, flipIndex }: { machine: MachineInstance; isBack: boolean; flipIndex: number }) {
+  const { selectedMachineId, selectMachine } = useInfraStore();
   const isSelected = selectedMachineId === machine.id;
   const color = ROLE_COLORS[machine.role];
 
@@ -50,57 +50,64 @@ function MachineCard({ machine, isBack }: { machine: MachineInstance; isBack: bo
         outline: isSelected ? `1px solid ${color}40` : undefined,
       }}
     >
-      {/* Header */}
+      {/* Header — always visible, not flipped */}
       <div
         className="px-3 py-2 flex items-center gap-2"
-        style={{ background: color + '10', borderBottom: `1px solid ${color}15` }}
+        style={{ background: color + '08', borderBottom: `1px solid ${color}12` }}
       >
         <LED color={STATUS_COLORS[machine.status]} on size={5} />
-        <span className="text-[10px] font-mono font-bold text-white/80 truncate flex-1">
+        <span className="text-[10px] font-mono font-bold text-signal-data/80 truncate flex-1">
           {machine.name}
         </span>
         <span
           className="text-[8px] font-mono px-1.5 py-0.5 rounded"
-          style={{ backgroundColor: color + '15', color: color }}
+          style={{ backgroundColor: color + '12', color: color }}
         >
           {ROLE_LABELS[machine.role]}
         </span>
       </div>
 
-      {/* Body */}
-      <div className="px-3 py-2 bg-white/[0.02]">
-        {!isBack ? (
-          <>
-            {/* Front: Machine info + resources */}
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-[9px] font-mono text-white/30">{machine.hardware}</span>
-              <span className="text-[9px] font-mono text-white/20">•</span>
-              <span className="text-[9px] font-mono text-white/30">{machine.ram}</span>
+      {/* Body — 3D flip container */}
+      <div className="rack-flip-container">
+        <div
+          className={`rack-flip-inner ${isBack ? 'flipped' : ''}`}
+          style={{ transitionDelay: `${flipIndex * 60}ms` }}
+        >
+          {/* Front face */}
+          <div className="rack-flip-front">
+            <div className="px-3 py-2 bg-signal-data/[0.02]">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[9px] font-mono text-signal-data/30">{machine.hardware}</span>
+                <span className="text-[9px] font-mono text-signal-data/15">·</span>
+                <span className="text-[9px] font-mono text-signal-data/30">{machine.ram}</span>
+              </div>
+              <div className="space-y-1">
+                {machine.resources.map((r, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center gap-1.5 text-[9px] font-mono text-signal-data/35 hover:text-signal-data/55 transition-colors cursor-default"
+                    title={r.path}
+                  >
+                    <span className="text-[8px] w-3 text-center text-signal-data/20">{RESOURCE_ICONS[r.type] || '·'}</span>
+                    <span className="truncate">{r.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="space-y-1">
-              {machine.resources.map((r, i) => (
-                <div
-                  key={i}
-                  className="flex items-center gap-1.5 text-[9px] font-mono text-white/40 hover:text-white/60 transition-colors cursor-default"
-                  title={r.path}
-                >
-                  <span className="text-[8px] w-3 text-center">{RESOURCE_ICONS[r.type] || '•'}</span>
-                  <span className="truncate">{r.label}</span>
-                </div>
-              ))}
+          </div>
+
+          {/* Back face */}
+          <div className="rack-flip-back" data-face="back">
+            <div className="px-3 py-2 bg-signal-data/[0.02]">
+              <div className="space-y-2">
+                <span className="text-[8px] font-mono text-signal-data/20 tracking-widest">OUTPUTS</span>
+                {machine.outputPorts.map(port => (
+                  <InfraJack key={port.id} port={port} />
+                ))}
+              </div>
             </div>
-          </>
-        ) : (
-          <>
-            {/* Back: Output jacks */}
-            <div className="space-y-2">
-              <span className="text-[8px] font-mono text-white/20 tracking-widest">OUTPUTS</span>
-              {machine.outputPorts.map(port => (
-                <InfraJack key={port.id} port={port} />
-              ))}
-            </div>
-          </>
-        )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -116,9 +123,9 @@ export function MachinesPanel() {
   const clientMachines = machines.filter(m => m.role === 'client');
 
   return (
-    <div className="h-full flex flex-col bg-[#0a0a1a]">
-      <div className="px-3 py-2 border-b border-white/5 flex items-center">
-        <span className="text-[10px] font-mono font-bold tracking-widest text-white/50 flex-1">
+    <div className="h-full flex flex-col bg-rack-body">
+      <div className="px-3 py-2 border-b border-white/[0.04] flex items-center">
+        <span className="text-[10px] font-mono font-bold tracking-widest text-signal-data/45 flex-1">
           {isBack ? 'MACHINE I/O' : 'MACHINES'}
         </span>
         <button
@@ -143,12 +150,12 @@ export function MachinesPanel() {
       <div className="flex-1 overflow-y-auto px-2 py-2 space-y-3">
         {/* KYL Infrastructure */}
         <div>
-          <div className="text-[8px] font-mono tracking-widest text-white/20 px-1 mb-1.5">
+          <div className="text-[8px] font-mono tracking-widest text-signal-data/20 px-1 mb-1.5">
             KYL INFRASTRUCTURE
           </div>
           <div className="space-y-2">
-            {myMachines.map(m => (
-              <MachineCard key={m.id} machine={m} isBack={isBack} />
+            {myMachines.map((m, i) => (
+              <MachineCard key={m.id} machine={m} isBack={isBack} flipIndex={i} />
             ))}
           </div>
         </div>
@@ -156,12 +163,12 @@ export function MachinesPanel() {
         {/* Clients */}
         {clientMachines.length > 0 && (
           <div>
-            <div className="text-[8px] font-mono tracking-widest text-white/20 px-1 mb-1.5">
+            <div className="text-[8px] font-mono tracking-widest text-signal-data/20 px-1 mb-1.5">
               CLIENT BRAINS
             </div>
             <div className="space-y-2">
-              {clientMachines.map(m => (
-                <MachineCard key={m.id} machine={m} isBack={isBack} />
+              {clientMachines.map((m, i) => (
+                <MachineCard key={m.id} machine={m} isBack={isBack} flipIndex={myMachines.length + i} />
               ))}
             </div>
           </div>

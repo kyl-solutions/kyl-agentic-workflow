@@ -15,6 +15,8 @@ export interface RelaySession {
   updatedAt: string;
   title: string;
   model?: string;
+  summary?: string;
+  summaryMessageCount?: number;
 }
 
 // ─── Storage ────────────────────────────────────────────────────────────────
@@ -132,6 +134,22 @@ export function getAllSessions(): RelaySession[] {
   return Array.from(sessions.values()).sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   );
+}
+
+export function updateSessionSummary(id: string, summary: string): void {
+  const session = sessions.get(id);
+  if (!session) return;
+  session.summary = summary;
+  session.summaryMessageCount = session.messages.length;
+  flushSessions();
+}
+
+export function getRecentSummaries(excludeId?: string, limit = 3): Array<{ title: string; summary: string; updatedAt: string }> {
+  return Array.from(sessions.values())
+    .filter(s => s.id !== excludeId && s.summary)
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .slice(0, limit)
+    .map(s => ({ title: s.title, summary: s.summary!, updatedAt: s.updatedAt }));
 }
 
 export function deleteSession(id: string): boolean {

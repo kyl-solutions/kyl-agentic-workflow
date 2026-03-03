@@ -37,7 +37,7 @@ export function Jack({ port }: Props) {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[8px] font-mono text-green-400/50 w-8 text-right truncate">
+      <span className="text-[8px] font-mono text-signal-data/40 w-8 text-right truncate">
         {port.label}
       </span>
       <div
@@ -49,8 +49,8 @@ export function Jack({ port }: Props) {
         } ${isValidTarget ? 'scale-110' : ''}`}
         style={{
           background: port.connected
-            ? `radial-gradient(circle, ${color} 40%, ${color}60 60%, #111 70%)`
-            : `radial-gradient(circle, #1a1a1a 40%, #111 60%, ${color}40 90%)`,
+            ? `radial-gradient(circle, ${color} 40%, ${color}60 60%, #040A08 70%)`
+            : `radial-gradient(circle, #0A1410 40%, #061210 60%, ${color}40 90%)`,
           boxShadow: isPending
             ? `0 0 12px ${color}, 0 0 4px ${color}`
             : isValidTarget

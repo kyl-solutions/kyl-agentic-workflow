@@ -21,16 +21,16 @@ export function RackModuleFront({ module, isHighlighted }: Props) {
       style={{ height }}
     >
       {/* Top chrome strip */}
-      <div className="h-7 flex items-center px-3 gap-2 border-b border-white/5">
+      <div className="h-7 flex items-center px-3 gap-2 border-b border-signal-data/5">
         <LED
-          color={module.bypassed ? '#ef4444' : '#22c55e'}
+          color={module.bypassed ? '#FF6B6B' : '#66E0A0'}
           on={module.enabled}
           size={6}
         />
-        <span className="text-[10px] font-mono font-bold tracking-wider text-white/80 uppercase truncate">
+        <span className="text-[10px] font-mono font-bold tracking-wider text-signal-data/80 uppercase truncate">
           {module.label || def.name}
         </span>
-        <span className="text-[9px] font-mono text-white/30 ml-auto">
+        <span className="text-[9px] font-mono text-signal-data/25 ml-auto">
           {module.id}
         </span>
         {module.bypassed && (

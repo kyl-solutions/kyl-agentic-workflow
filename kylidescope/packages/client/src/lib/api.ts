@@ -1,7 +1,11 @@
 import type { InferResult } from '@/types/pipeline';
 import type { AgentMessageResponse, AgentAnalysis } from '@/types/agent';
 
-const BASE = '/api';
+// In Tauri production builds, connect directly to the sidecar server.
+// In dev (Vite), the proxy handles /api → localhost:3001.
+const isTauri = '__TAURI__' in window;
+const BASE = isTauri ? 'http://127.0.0.1:3001/api' : '/api';
+export const WS_BASE = isTauri ? 'ws://127.0.0.1:3001' : `ws://${window.location.host}`;
 
 // ─── Original pipeline inference ─────────────────────────────────────────────
 
@@ -69,28 +73,74 @@ export interface WireConfig {
   signalType: string;
 }
 
+// ─── SSE Event types from the server ────────────────────────────────────────
+
+export interface ToolUseEvent {
+  type: 'tool_use';
+  name: string;
+  input: Record<string, unknown>;
+}
+
+export interface ToolResultEvent {
+  type: 'tool_result';
+  name: string;
+  content: string;
+  is_error: boolean;
+}
+
+export interface ThinkingEvent {
+  type: 'thinking';
+  activity: string;
+}
+
+export type ChatSSEEvent =
+  | ThinkingEvent
+  | ToolUseEvent
+  | ToolResultEvent
+  | { type: 'chunk'; text: string }
+  | { type: 'done' }
+  | { type: 'error'; error: string };
+
+export interface StreamChatCallbacks {
+  onChunk: (text: string) => void;
+  onToolUse?: (event: ToolUseEvent) => void;
+  onToolResult?: (event: ToolResultEvent) => void;
+  onThinking?: (event: ThinkingEvent) => void;
+  onDone: () => void;
+  onError: (error: string) => void;
+}
+
 export async function streamChat(
   machineId: string,
   messages: ChatMessage[],
   wires: WireConfig[],
-  onToken: (token: string) => void,
-  onDone: () => void,
-  onError: (error: string) => void,
+  onTokenOrCallbacks: ((token: string) => void) | StreamChatCallbacks,
+  onDone?: () => void,
+  onError?: (error: string) => void,
+  /** Processing module IDs to include in chain resolution */
+  processorIds?: string[],
+  /** Model IDs the client knows about for chain resolution */
+  modelIds?: string[],
 ): Promise<void> {
+  // Support both legacy (positional) and new (object) signatures
+  const cb: StreamChatCallbacks = typeof onTokenOrCallbacks === 'function'
+    ? { onChunk: onTokenOrCallbacks, onDone: onDone!, onError: onError! }
+    : onTokenOrCallbacks;
+
   const res = await fetch(`${BASE}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ machineId, messages, wires }),
+    body: JSON.stringify({ machineId, messages, wires, processorIds, modelIds }),
   });
 
   if (!res.ok) {
     const text = await res.text();
-    onError(`Chat failed (${res.status}): ${text}`);
+    cb.onError(`Chat failed (${res.status}): ${text}`);
     return;
   }
 
   if (!res.body) {
-    onError('No response body');
+    cb.onError('No response body');
     return;
   }
 
@@ -106,23 +156,48 @@ export async function streamChat(
     const lines = buffer.split('\n');
     buffer = lines.pop() || '';
 
+    let currentEventType = '';
     for (const line of lines) {
       const trimmed = line.trim();
-      if (!trimmed || !trimmed.startsWith('data: ')) continue;
+
+      if (trimmed.startsWith('event: ')) {
+        currentEventType = trimmed.slice(7);
+        continue;
+      }
+
+      if (!trimmed.startsWith('data: ')) continue;
       const data = trimmed.slice(6);
 
       try {
         const json = JSON.parse(data);
-        if (json.error) {
-          onError(json.error);
-          return;
-        }
-        if (json.done) {
-          onDone();
-          return;
-        }
-        if (json.token) {
-          onToken(json.token);
+        const eventType = currentEventType || json.type;
+        currentEventType = '';
+
+        switch (eventType) {
+          case 'chunk':
+            cb.onChunk(json.text || json.token || '');
+            break;
+          case 'tool_use':
+            cb.onToolUse?.(json as ToolUseEvent);
+            break;
+          case 'tool_result':
+            cb.onToolResult?.(json as ToolResultEvent);
+            break;
+          case 'thinking':
+            cb.onThinking?.(json as ThinkingEvent);
+            break;
+          case 'done':
+            cb.onDone();
+            return;
+          case 'error':
+            cb.onError(json.error || json.message || 'Unknown error');
+            return;
+          default:
+            // Legacy fallback
+            if (json.error) { cb.onError(json.error); return; }
+            if (json.done) { cb.onDone(); return; }
+            if (json.token) { cb.onChunk(json.token); }
+            break;
         }
       } catch {
         // Skip malformed SSE
@@ -130,7 +205,7 @@ export async function streamChat(
     }
   }
 
-  onDone();
+  cb.onDone();
 }
 
 // ─── Config endpoints ────────────────────────────────────────────────────────

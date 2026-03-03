@@ -43,41 +43,41 @@ export function AddModelModal({ onClose, onAdd }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
       <div
-        className="bg-[#0d0d1a] border border-white/10 rounded-lg w-[400px] p-5 space-y-4"
+        className="bg-rack-panel border border-signal-data/10 rounded-lg w-[400px] p-5 space-y-4"
         onClick={e => e.stopPropagation()}
       >
-        <div className="text-xs font-mono font-bold text-white/60 tracking-widest">ADD MODEL</div>
+        <div className="text-xs font-mono font-bold text-signal-data/55 tracking-widest">ADD MODEL</div>
 
         <div className="space-y-3">
           <div>
-            <label className="text-[10px] font-mono text-white/40 block mb-1">NAME</label>
+            <label className="text-[10px] font-mono text-signal-data/40 block mb-1">NAME</label>
             <input
               type="text"
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="e.g. Llama 3.1 70B"
-              className="w-full bg-black/30 border border-white/10 rounded px-3 py-1.5 text-sm font-mono text-white/80 focus:outline-none focus:border-signal-data/30"
+              className="w-full bg-rack-body border border-signal-data/10 rounded px-3 py-1.5 text-sm font-mono text-signal-data/70 focus:outline-none focus:border-signal-data/30"
             />
           </div>
 
           <div className="flex gap-3">
             <div className="flex-1">
-              <label className="text-[10px] font-mono text-white/40 block mb-1">PROVIDER</label>
+              <label className="text-[10px] font-mono text-signal-data/40 block mb-1">PROVIDER</label>
               <select
                 value={provider}
                 onChange={e => setProvider(e.target.value as ModelProvider)}
-                className="w-full bg-black/30 border border-white/10 rounded px-3 py-1.5 text-sm font-mono text-white/80 focus:outline-none"
+                className="w-full bg-rack-body border border-signal-data/10 rounded px-3 py-1.5 text-sm font-mono text-signal-data/70 focus:outline-none"
               >
                 <option value="local">Local</option>
                 <option value="api">API</option>
               </select>
             </div>
             <div className="flex-1">
-              <label className="text-[10px] font-mono text-white/40 block mb-1">CATEGORY</label>
+              <label className="text-[10px] font-mono text-signal-data/40 block mb-1">CATEGORY</label>
               <select
                 value={category}
                 onChange={e => setCategory(e.target.value as typeof category)}
-                className="w-full bg-black/30 border border-white/10 rounded px-3 py-1.5 text-sm font-mono text-white/80 focus:outline-none"
+                className="w-full bg-rack-body border border-signal-data/10 rounded px-3 py-1.5 text-sm font-mono text-signal-data/70 focus:outline-none"
               >
                 <option value="llm">LLM</option>
                 <option value="code">Code</option>
@@ -89,47 +89,47 @@ export function AddModelModal({ onClose, onAdd }: Props) {
           </div>
 
           <div>
-            <label className="text-[10px] font-mono text-white/40 block mb-1">ENDPOINT URL</label>
+            <label className="text-[10px] font-mono text-signal-data/40 block mb-1">ENDPOINT URL</label>
             <input
               type="text"
               value={endpoint}
               onChange={e => setEndpoint(e.target.value)}
               placeholder={provider === 'local' ? 'http://localhost:11434/v1' : 'https://api.openai.com/v1'}
-              className="w-full bg-black/30 border border-white/10 rounded px-3 py-1.5 text-sm font-mono text-white/80 focus:outline-none focus:border-signal-data/30"
+              className="w-full bg-rack-body border border-signal-data/10 rounded px-3 py-1.5 text-sm font-mono text-signal-data/70 focus:outline-none focus:border-signal-data/30"
             />
           </div>
 
           <div className="flex gap-3">
             <div className="flex-1">
-              <label className="text-[10px] font-mono text-white/40 block mb-1">MODEL ID</label>
+              <label className="text-[10px] font-mono text-signal-data/40 block mb-1">MODEL ID</label>
               <input
                 type="text"
                 value={modelId}
                 onChange={e => setModelId(e.target.value)}
                 placeholder="e.g. llama3.1:70b"
-                className="w-full bg-black/30 border border-white/10 rounded px-3 py-1.5 text-sm font-mono text-white/80 focus:outline-none focus:border-signal-data/30"
+                className="w-full bg-rack-body border border-signal-data/10 rounded px-3 py-1.5 text-sm font-mono text-signal-data/70 focus:outline-none focus:border-signal-data/30"
               />
             </div>
             <div className="w-24">
-              <label className="text-[10px] font-mono text-white/40 block mb-1">CTX</label>
+              <label className="text-[10px] font-mono text-signal-data/40 block mb-1">CTX</label>
               <input
                 type="text"
                 value={contextWindow}
                 onChange={e => setContextWindow(e.target.value)}
                 placeholder="128K"
-                className="w-full bg-black/30 border border-white/10 rounded px-3 py-1.5 text-sm font-mono text-white/80 focus:outline-none focus:border-signal-data/30"
+                className="w-full bg-rack-body border border-signal-data/10 rounded px-3 py-1.5 text-sm font-mono text-signal-data/70 focus:outline-none focus:border-signal-data/30"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-[10px] font-mono text-white/40 block mb-1">DESCRIPTION</label>
+            <label className="text-[10px] font-mono text-signal-data/40 block mb-1">DESCRIPTION</label>
             <input
               type="text"
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Brief description..."
-              className="w-full bg-black/30 border border-white/10 rounded px-3 py-1.5 text-sm font-mono text-white/80 focus:outline-none focus:border-signal-data/30"
+              className="w-full bg-rack-body border border-signal-data/10 rounded px-3 py-1.5 text-sm font-mono text-signal-data/70 focus:outline-none focus:border-signal-data/30"
             />
           </div>
         </div>
@@ -137,7 +137,7 @@ export function AddModelModal({ onClose, onAdd }: Props) {
         <div className="flex justify-end gap-2 pt-2">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-mono text-white/40 border border-white/10 rounded hover:bg-white/5"
+            className="px-4 py-1.5 text-xs font-mono text-signal-data/40 border border-signal-data/10 rounded hover:bg-signal-data/5"
           >
             CANCEL
           </button>

@@ -22,6 +22,8 @@ export function FileTree({ rootPath, label, onFileSelect, selectedFile, onPathCo
   const [root, setRoot] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [expandSignal, setExpandSignal] = useState(0);
+  const [collapseSignal, setCollapseSignal] = useState(0);
 
   const fetchTree = useCallback(async () => {
     setLoading(true);
@@ -47,7 +49,7 @@ export function FileTree({ rootPath, label, onFileSelect, selectedFile, onPathCo
   if (loading) {
     return (
       <div className="py-4 flex items-center justify-center">
-        <span className="text-white/20 text-xs font-mono">Loading...</span>
+        <span className="text-signal-data/20 text-xs font-mono">Loading...</span>
       </div>
     );
   }
@@ -64,14 +66,28 @@ export function FileTree({ rootPath, label, onFileSelect, selectedFile, onPathCo
 
   return (
     <div className="flex flex-col h-full">
-      {/* Root path + refresh */}
-      <div className="px-3 py-1 flex items-center gap-2 shrink-0">
-        <span className="text-[9px] font-mono text-white/20 truncate flex-1" title={root}>
+      {/* Root path + controls */}
+      <div className="px-3 py-1 flex items-center gap-1 shrink-0">
+        <span className="text-[9px] font-mono text-signal-data/20 truncate flex-1" title={root}>
           {displayRoot}
         </span>
         <button
+          onClick={() => setExpandSignal(s => s + 1)}
+          className="text-[10px] font-mono text-signal-data/20 hover:text-signal-data/50 transition-colors px-1"
+          title="Expand all"
+        >
+          ⊞
+        </button>
+        <button
+          onClick={() => setCollapseSignal(s => s + 1)}
+          className="text-[10px] font-mono text-signal-data/20 hover:text-signal-data/50 transition-colors px-1"
+          title="Collapse all"
+        >
+          ⊟
+        </button>
+        <button
           onClick={fetchTree}
-          className="text-[10px] font-mono text-white/20 hover:text-white/50 transition-colors"
+          className="text-[10px] font-mono text-signal-data/20 hover:text-signal-data/50 transition-colors px-1"
           title="Refresh"
         >
           ↻
@@ -81,7 +97,7 @@ export function FileTree({ rootPath, label, onFileSelect, selectedFile, onPathCo
       {/* Tree */}
       <div className="flex-1 overflow-y-auto px-1 py-1">
         {tree.length === 0 ? (
-          <div className="text-white/15 text-xs font-mono px-2 py-4 text-center">Empty</div>
+          <div className="text-signal-data/15 text-xs font-mono px-2 py-4 text-center">Empty</div>
         ) : (
           tree.map(entry => (
             <TreeNode
@@ -91,6 +107,8 @@ export function FileTree({ rootPath, label, onFileSelect, selectedFile, onPathCo
               onFileSelect={onFileSelect}
               selectedFile={selectedFile}
               onPathCopy={onPathCopy}
+              expandSignal={expandSignal}
+              collapseSignal={collapseSignal}
             />
           ))
         )}
@@ -105,14 +123,26 @@ function TreeNode({
   onFileSelect,
   selectedFile,
   onPathCopy,
+  expandSignal,
+  collapseSignal,
 }: {
   entry: TreeEntry;
   depth: number;
   onFileSelect: (path: string) => void;
   selectedFile: string | null;
   onPathCopy?: (path: string) => void;
+  expandSignal: number;
+  collapseSignal: number;
 }) {
   const [expanded, setExpanded] = useState(depth < 1);
+
+  useEffect(() => {
+    if (expandSignal > 0) setExpanded(true);
+  }, [expandSignal]);
+
+  useEffect(() => {
+    if (collapseSignal > 0) setExpanded(false);
+  }, [collapseSignal]);
   const isDir = entry.type === 'directory';
   const isSelected = entry.path === selectedFile;
 
@@ -122,8 +152,9 @@ function TreeNode({
 
   const copyPath = (e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(entry.path);
-    onPathCopy?.(entry.path);
+    const formatted = `@${entry.path}`;
+    navigator.clipboard.writeText(formatted);
+    onPathCopy?.(formatted);
   };
 
   return (
@@ -132,7 +163,7 @@ function TreeNode({
         className={`group w-full flex items-center gap-1.5 py-[3px] rounded transition-colors cursor-pointer ${
           isSelected
             ? 'bg-signal-data/10 text-signal-data/90'
-            : 'text-white/50 hover:bg-white/[0.03] hover:text-white/70'
+            : 'text-signal-data/45 hover:bg-signal-data/[0.04] hover:text-signal-data/70'
         }`}
         style={{ paddingLeft: `${depth * 14 + 8}px`, paddingRight: '8px' }}
         onClick={() => {
@@ -143,14 +174,14 @@ function TreeNode({
           }
         }}
       >
-        <span className={`text-[10px] w-3 text-center shrink-0 ${isDir ? 'text-white/30' : 'text-white/20'}`}>
+        <span className={`text-[10px] w-3 text-center shrink-0 ${isDir ? 'text-signal-data/30' : 'text-signal-data/20'}`}>
           {icon}
         </span>
         <span className="text-[11px] font-mono truncate flex-1">{entry.name}</span>
         {/* Copy path button — appears on hover */}
         <button
           onClick={copyPath}
-          className="opacity-0 group-hover:opacity-100 text-[8px] font-mono text-white/25 hover:text-signal-data/60 transition-opacity shrink-0"
+          className="opacity-0 group-hover:opacity-100 text-[8px] font-mono text-signal-data/25 hover:text-signal-data/60 transition-opacity shrink-0"
           title="Copy path"
         >
           @
@@ -167,6 +198,8 @@ function TreeNode({
               onFileSelect={onFileSelect}
               selectedFile={selectedFile}
               onPathCopy={onPathCopy}
+              expandSignal={expandSignal}
+              collapseSignal={collapseSignal}
             />
           ))}
         </div>

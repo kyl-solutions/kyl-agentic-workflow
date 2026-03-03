@@ -62,6 +62,14 @@ export interface WirePreset {
   createdAt: string;
 }
 
+export interface MCPServerEntry {
+  id: string;
+  command: string;
+  args: string[];
+  env?: Record<string, string>;
+  enabled?: boolean;
+}
+
 export interface PersistedConfig {
   wires: WireConfig[];
   customMachines: CustomMachine[];
@@ -69,6 +77,7 @@ export interface PersistedConfig {
   endpoints: Record<string, string>;
   wirePresets: WirePreset[];
   activePresetId: string | null;
+  mcpServers: MCPServerEntry[];
 }
 
 function defaultConfig(): PersistedConfig {
@@ -79,6 +88,7 @@ function defaultConfig(): PersistedConfig {
     endpoints: {},
     wirePresets: [],
     activePresetId: null,
+    mcpServers: [],
   };
 }
 

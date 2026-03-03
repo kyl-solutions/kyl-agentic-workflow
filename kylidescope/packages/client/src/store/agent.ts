@@ -1,7 +1,9 @@
 import { create } from 'zustand';
-import type { AgentMessage, AgentAnalysis, AgentAction } from '@/types/agent';
+import type { AgentMessage, AgentAnalysis, AgentAction, ToolEvent } from '@/types/agent';
 import { sendAgentMessage, sendAgentLog, streamChat } from '@/lib/api';
-import type { ChatMessage, WireConfig } from '@/lib/api';
+import type { ChatMessage, WireConfig, StreamChatCallbacks } from '@/lib/api';
+import type { WireState } from '@/types/machine';
+import { useInfraStore } from './infrastructure';
 
 interface AgentState {
   messages: AgentMessage[];
@@ -10,6 +12,7 @@ interface AgentState {
   pendingActions: AgentAction[];
   isSending: boolean;
   activeWireId: string | null;
+  wireStates: Record<string, WireState>;
 
   sendMessage: (text: string, pipeline: unknown[]) => Promise<void>;
   sendWiredChat: (text: string, machineId: string, wires: WireConfig[]) => Promise<void>;
@@ -18,6 +21,7 @@ interface AgentState {
   dismissAction: (index: number) => void;
   clearMessages: () => void;
   setActiveWire: (wireId: string | null) => void;
+  setWireState: (wireId: string, state: WireState) => void;
 }
 
 export const useAgentStore = create<AgentState>((set, get) => ({
@@ -27,6 +31,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   pendingActions: [],
   isSending: false,
   activeWireId: null,
+  wireStates: {},
 
   sendMessage: async (text, pipeline) => {
     const userMsg: AgentMessage = {
@@ -78,71 +83,105 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     const wire = wires.find(w =>
       w.fromPortId.startsWith(machineId + ':') && w.signalType === 'data'
     );
+    const wireId = wire?.id || null;
 
+    // Transition: idle → active
     set(state => ({
       messages: [...state.messages, userMsg],
       chatHistory: history,
       isSending: true,
-      activeWireId: wire?.id || null,
+      activeWireId: wireId,
     }));
+    if (wireId) get().setWireState(wireId, 'active');
 
-    // Create a placeholder assistant message for streaming
+    // Placeholder assistant message for streaming
     const assistantMsg: AgentMessage = {
       role: 'agent',
       text: '',
       timestamp: new Date().toISOString(),
+      toolEvents: [],
     };
     set(state => ({ messages: [...state.messages, assistantMsg] }));
 
-    try {
-      await streamChat(
-        machineId,
-        history,
-        wires,
-        (token) => {
-          // Append token to the last message
-          set(state => {
-            const msgs = [...state.messages];
-            const last = msgs[msgs.length - 1];
-            if (last && last.role === 'agent') {
-              msgs[msgs.length - 1] = { ...last, text: last.text + token };
-            }
-            return { messages: msgs };
-          });
-        },
-        () => {
-          // Done — update chat history with the full response
-          const finalText = get().messages[get().messages.length - 1]?.text || '';
-          set(state => ({
-            chatHistory: [...state.chatHistory, { role: 'assistant' as const, content: finalText }],
-            isSending: false,
-            activeWireId: null,
-          }));
-        },
-        (error) => {
-          // Error — update the last message
-          set(state => {
-            const msgs = [...state.messages];
-            const last = msgs[msgs.length - 1];
-            if (last && last.role === 'agent') {
-              msgs[msgs.length - 1] = { ...last, text: `Error: ${error}` };
-            }
-            return { messages: msgs, isSending: false, activeWireId: null };
-          });
-        }
-      );
-    } catch (err) {
+    let firstChunk = true;
+
+    // Helper to update the last (assistant) message
+    const updateLast = (updater: (msg: AgentMessage) => AgentMessage) => {
       set(state => {
         const msgs = [...state.messages];
         const last = msgs[msgs.length - 1];
         if (last && last.role === 'agent') {
-          msgs[msgs.length - 1] = {
-            ...last,
-            text: `Error: ${err instanceof Error ? err.message : String(err)}`,
-          };
+          msgs[msgs.length - 1] = updater(last);
         }
-        return { messages: msgs, isSending: false, activeWireId: null };
+        return { messages: msgs };
       });
+    };
+
+    const callbacks: StreamChatCallbacks = {
+      onChunk: (text) => {
+        if (firstChunk && wireId) {
+          get().setWireState(wireId, 'streaming');
+          firstChunk = false;
+        }
+        updateLast(msg => ({ ...msg, text: msg.text + text }));
+      },
+      onToolUse: (event) => {
+        const toolEvent: ToolEvent = { type: 'tool_use', name: event.name, input: event.input };
+        updateLast(msg => ({
+          ...msg,
+          toolEvents: [...(msg.toolEvents || []), toolEvent],
+        }));
+      },
+      onToolResult: (event) => {
+        const toolEvent: ToolEvent = {
+          type: 'tool_result',
+          name: event.name,
+          content: event.content,
+          is_error: event.is_error,
+        };
+        updateLast(msg => ({
+          ...msg,
+          toolEvents: [...(msg.toolEvents || []), toolEvent],
+        }));
+      },
+      onThinking: (event) => {
+        updateLast(msg => ({ ...msg, thinking: event.activity }));
+      },
+      onDone: () => {
+        const finalText = get().messages[get().messages.length - 1]?.text || '';
+        set(state => ({
+          chatHistory: [...state.chatHistory, { role: 'assistant' as const, content: finalText }],
+          isSending: false,
+          activeWireId: null,
+        }));
+        if (wireId) {
+          get().setWireState(wireId, 'complete');
+          setTimeout(() => get().setWireState(wireId, 'idle'), 800);
+        }
+      },
+      onError: (error) => {
+        updateLast(msg => ({ ...msg, text: `Error: ${error}` }));
+        set({ isSending: false, activeWireId: null });
+        if (wireId) get().setWireState(wireId, 'idle');
+      },
+    };
+
+    try {
+      // Get processor + model IDs from infra store for chain resolution
+      const infra = useInfraStore.getState();
+      const processorIds = infra.processors
+        .filter(p => p.enabled && !p.bypassed)
+        .map(p => p.id);
+      const modelIds = infra.models.map(m => m.id);
+
+      await streamChat(machineId, history, wires, callbacks, undefined, undefined, processorIds, modelIds);
+    } catch (err) {
+      updateLast(msg => ({
+        ...msg,
+        text: `Error: ${err instanceof Error ? err.message : String(err)}`,
+      }));
+      set({ isSending: false, activeWireId: null });
+      if (wireId) get().setWireState(wireId, 'idle');
     }
   },
 
@@ -167,7 +206,19 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     }));
   },
 
-  clearMessages: () => set({ messages: [], chatHistory: [], pendingActions: [] }),
+  clearMessages: () => set({ messages: [], chatHistory: [], pendingActions: [], wireStates: {} }),
 
   setActiveWire: (wireId) => set({ activeWireId: wireId }),
+
+  setWireState: (wireId, state) => {
+    if (state === 'idle') {
+      set(s => {
+        const next = { ...s.wireStates };
+        delete next[wireId];
+        return { wireStates: next };
+      });
+    } else {
+      set(s => ({ wireStates: { ...s.wireStates, [wireId]: state } }));
+    }
+  },
 }));

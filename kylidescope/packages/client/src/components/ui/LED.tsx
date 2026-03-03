@@ -4,7 +4,7 @@ interface LEDProps {
   size?: number;
 }
 
-export function LED({ color = '#22c55e', on = true, size = 8 }: LEDProps) {
+export function LED({ color = '#66E0A0', on = true, size = 8 }: LEDProps) {
   return (
     <div
       className="rounded-full shrink-0"

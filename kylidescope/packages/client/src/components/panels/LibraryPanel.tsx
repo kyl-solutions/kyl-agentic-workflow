@@ -24,7 +24,7 @@ function LibraryItem({ def }: { def: ModuleDefinition }) {
     <div
       draggable
       onDragStart={handleDragStart}
-      className="group cursor-grab active:cursor-grabbing rounded-md transition-all hover:bg-white/5 p-2"
+      className="group cursor-grab active:cursor-grabbing rounded-md transition-all hover:bg-signal-data/5 p-2"
     >
       <div className="flex items-center gap-2">
         <div
@@ -38,10 +38,10 @@ function LibraryItem({ def }: { def: ModuleDefinition }) {
           {def.name.slice(0, 2).toUpperCase()}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-xs font-mono font-medium text-white/80 truncate">
+          <div className="text-xs font-mono font-medium text-signal-data/70 truncate">
             {def.name}
           </div>
-          <div className="text-[10px] text-white/30 truncate">
+          <div className="text-[10px] text-signal-data/30 truncate">
             {def.description}
           </div>
         </div>
@@ -59,9 +59,9 @@ export function LibraryPanel() {
   }
 
   return (
-    <div className="h-full flex flex-col bg-[#0a0a1a]">
-      <div className="px-3 py-2 border-b border-white/5">
-        <span className="text-[10px] font-mono font-bold tracking-widest text-white/50">
+    <div className="h-full flex flex-col bg-rack-body">
+      <div className="px-3 py-2 border-b border-signal-data/5">
+        <span className="text-[10px] font-mono font-bold tracking-widest text-signal-data/45">
           MACHINES
         </span>
       </div>
@@ -71,7 +71,7 @@ export function LibraryPanel() {
           if (!defs) return null;
           return (
             <div key={cat} className="mb-4">
-              <div className="text-[9px] font-mono tracking-widest text-white/30 px-2 mb-1">
+              <div className="text-[9px] font-mono tracking-widest text-signal-data/25 px-2 mb-1">
                 {CATEGORY_LABELS[cat]}
               </div>
               {defs.map(def => (
@@ -81,8 +81,8 @@ export function LibraryPanel() {
           );
         })}
       </div>
-      <div className="px-3 py-2 border-t border-white/5">
-        <div className="text-[9px] text-white/20 font-mono text-center">
+      <div className="px-3 py-2 border-t border-signal-data/5">
+        <div className="text-[9px] text-signal-data/20 font-mono text-center">
           Drag to rack to add
         </div>
       </div>

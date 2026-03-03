@@ -55,3 +55,5 @@ export interface Wire {
   signalType: SignalType;
   label?: string;
 }
+
+export type WireState = 'idle' | 'active' | 'streaming' | 'complete';

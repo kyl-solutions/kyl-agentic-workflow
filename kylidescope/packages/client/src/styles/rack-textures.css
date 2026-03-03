@@ -3,6 +3,8 @@
   --rack-width: 640px;
   --rail-width: 24px;
   --screw-size: 8px;
+  --cyber-green: #66E0A0;
+  --cyber-hot: #3DFFA0;
 }
 
 .rack-body-texture {
@@ -10,18 +12,18 @@
     repeating-linear-gradient(
       90deg,
       transparent,
-      rgba(255, 255, 255, 0.02) 1px,
+      rgba(102, 224, 160, 0.015) 1px,
       transparent 2px
     ),
-    linear-gradient(180deg, #1a1a2e 0%, #0f0f23 100%);
+    linear-gradient(180deg, #081410 0%, #040A08 100%);
 }
 
 .rack-rail-texture {
   background: linear-gradient(
     90deg,
-    #2a2a3a 0%,
-    #404055 40%,
-    #2a2a3a 100%
+    #0E1A14 0%,
+    #1A3D2C 40%,
+    #0E1A14 100%
   );
   box-shadow: inset -1px 0 2px rgba(0, 0, 0, 0.5);
 }
@@ -32,22 +34,22 @@
   border-radius: 50%;
   background: radial-gradient(
     circle at 35% 35%,
-    #555 0%,
-    #333 50%,
-    #222 100%
+    #2A5A3C 0%,
+    #1A3D2C 50%,
+    #0E1A14 100%
   );
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 1px rgba(102, 224, 160, 0.08),
     0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 .module-panel-front {
-  background: linear-gradient(180deg, #2d2d44 0%, #1e1e32 100%);
-  border: 1px solid #3a3a55;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, #0C1A14 0%, #081410 100%);
+  border: 1px solid rgba(102, 224, 160, 0.08);
+  border-top: 1px solid rgba(102, 224, 160, 0.06);
   box-shadow:
     0 2px 8px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    inset 0 1px 0 rgba(102, 224, 160, 0.03);
 }
 
 .module-panel-back {
@@ -56,17 +58,17 @@
       0deg,
       transparent,
       transparent 4px,
-      rgba(0, 180, 80, 0.03) 4px,
-      rgba(0, 180, 80, 0.03) 5px
+      rgba(102, 224, 160, 0.04) 4px,
+      rgba(102, 224, 160, 0.04) 5px
     ),
     repeating-linear-gradient(
       90deg,
       transparent,
       transparent 4px,
-      rgba(0, 180, 80, 0.03) 4px,
-      rgba(0, 180, 80, 0.03) 5px
+      rgba(102, 224, 160, 0.04) 4px,
+      rgba(102, 224, 160, 0.04) 5px
     ),
-    #0a2210;
+    #071210;
 }
 
 .rack-flip-container {
@@ -77,6 +79,7 @@
 .rack-flip-inner {
   transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
   transform-style: preserve-3d;
+  display: grid;
 }
 
 .rack-flip-inner.flipped {
@@ -86,14 +89,43 @@
 .rack-flip-front,
 .rack-flip-back {
   backface-visibility: hidden;
+  grid-area: 1 / 1;
 }
 
 .rack-flip-back {
   transform: rotateY(180deg);
 }
 
+/* Cable canvas fade-in after flip completes */
+.cable-canvas-enter {
+  opacity: 0;
+  transition: opacity 0.4s ease-in;
+}
+
+.cable-canvas-enter.visible {
+  opacity: 1;
+}
+
 /* Active cable animation */
 @keyframes dash-flow {
   0% { stroke-dashoffset: 0; }
   100% { stroke-dashoffset: -14; }
+}
+
+/* Cyber green glow pulse for active elements */
+@keyframes cyber-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* Scanline overlay for that CRT feel */
+.scanline-overlay {
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.08) 2px,
+    rgba(0, 0, 0, 0.08) 4px
+  );
+  pointer-events: none;
 }

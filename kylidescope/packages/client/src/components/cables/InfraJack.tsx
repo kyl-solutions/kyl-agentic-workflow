@@ -8,7 +8,7 @@ interface Props {
 }
 
 export function InfraJack({ port }: Props) {
-  const { pendingPortId, startWire, completeWire, cancelWire, getPort } = useInfraStore();
+  const { pendingPortId, startWire, completeWire, cancelWire, getPort, wires, removeWire } = useInfraStore();
 
   const color = SIGNAL_COLORS[port.signalType];
   const isPending = pendingPortId === port.id;
@@ -18,6 +18,11 @@ export function InfraJack({ port }: Props) {
   const isValidTarget = hasPending && pendingPort
     && pendingPort.direction !== port.direction
     && pendingPort.moduleId !== port.moduleId;
+
+  // Find the wire connected to this port (if any)
+  const connectedWire = port.connected
+    ? wires.find(w => w.fromPortId === port.id || w.toPortId === port.id)
+    : null;
 
   const handleClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -30,8 +35,13 @@ export function InfraJack({ port }: Props) {
     }
   }, [port.id, hasPending, isPending, startWire, completeWire, cancelWire]);
 
+  const handleDisconnect = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (connectedWire) removeWire(connectedWire.id);
+  }, [connectedWire, removeWire]);
+
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="group flex items-center gap-1.5">
       <div
         onClick={handleClick}
         data-port-id={port.id}
@@ -40,8 +50,8 @@ export function InfraJack({ port }: Props) {
         } ${isValidTarget ? 'scale-110' : ''}`}
         style={{
           background: port.connected
-            ? `radial-gradient(circle, ${color} 35%, ${color}60 55%, #111 70%)`
-            : `radial-gradient(circle, #1a1a1a 35%, #111 55%, ${color}40 90%)`,
+            ? `radial-gradient(circle, ${color} 35%, ${color}60 55%, #040A08 70%)`
+            : `radial-gradient(circle, #0A1410 35%, #061210 55%, ${color}40 90%)`,
           boxShadow: isPending
             ? `0 0 10px ${color}, 0 0 3px ${color}`
             : isValidTarget
@@ -50,9 +60,18 @@ export function InfraJack({ port }: Props) {
         }}
         title={`${port.label} (${port.direction} / ${port.signalType})`}
       />
-      <span className="text-[8px] font-mono text-white/40 truncate">
+      <span className="text-[8px] font-mono text-signal-data/35 truncate">
         {port.label}
       </span>
+      {connectedWire && (
+        <button
+          onClick={handleDisconnect}
+          className="opacity-0 group-hover:opacity-100 text-[9px] font-mono text-signal-error/40 hover:text-signal-error/80 transition-opacity shrink-0 leading-none"
+          title="Disconnect wire"
+        >
+          ×
+        </button>
+      )}
     </div>
   );
 }

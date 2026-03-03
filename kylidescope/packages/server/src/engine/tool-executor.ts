@@ -1,8 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execSync, exec } from 'child_process';
+import { promisify } from 'util';
 import https from 'https';
 import http from 'http';
+import { mcpManager } from '../mcp/client-manager';
+
+const execAsync = promisify(exec);
 
 const ALLOWED_ROOTS = ['/Users/kylsolutions'];
 const MAX_FILE_SIZE = 1024 * 1024; // 1MB
@@ -10,6 +14,9 @@ const MAX_GREP_LINES = 100;
 const GREP_TIMEOUT_MS = 10_000;
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_FETCH_SIZE = 8 * 1024; // 8KB
+const DEFAULT_CMD_TIMEOUT = 30_000;
+const MAX_CMD_TIMEOUT = 120_000;
+const MAX_CMD_OUTPUT = 256 * 1024; // 256KB
 
 export interface ToolResult {
   content: string;
@@ -228,6 +235,151 @@ function webFetch(input: Record<string, unknown>): Promise<ToolResult> {
   });
 }
 
+// ─── Write / Edit / Run ──────────────────────────────────────────────────────
+
+function writeFile(input: Record<string, unknown>): ToolResult {
+  const filePath = input.path as string;
+  const content = input.content as string;
+  if (!filePath) return { content: 'Missing required parameter: path', isError: true };
+  if (content === undefined || content === null) return { content: 'Missing required parameter: content', isError: true };
+  if (!isPathAllowed(filePath)) return pathDenied(filePath);
+
+  try {
+    const bytes = Buffer.byteLength(content, 'utf-8');
+    if (bytes > MAX_FILE_SIZE) {
+      return { content: `Content too large (${(bytes / 1024).toFixed(0)}KB, max ${MAX_FILE_SIZE / 1024}KB)`, isError: true };
+    }
+
+    // Create parent directories if they don't exist
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+
+    const existed = fs.existsSync(filePath);
+    fs.writeFileSync(filePath, content, 'utf-8');
+
+    return {
+      content: `${existed ? 'Updated' : 'Created'} ${filePath} (${bytes} bytes)`,
+      isError: false,
+    };
+  } catch (e) {
+    return { content: `Error writing file: ${e instanceof Error ? e.message : String(e)}`, isError: true };
+  }
+}
+
+function editFile(input: Record<string, unknown>): ToolResult {
+  const filePath = input.path as string;
+  const oldText = input.old_text as string;
+  const newText = input.new_text as string;
+
+  if (!filePath) return { content: 'Missing required parameter: path', isError: true };
+  if (!oldText) return { content: 'Missing required parameter: old_text', isError: true };
+  if (newText === undefined || newText === null) return { content: 'Missing required parameter: new_text', isError: true };
+  if (!isPathAllowed(filePath)) return pathDenied(filePath);
+
+  try {
+    if (!fs.existsSync(filePath)) {
+      return { content: `File not found: ${filePath}`, isError: true };
+    }
+
+    const original = fs.readFileSync(filePath, 'utf-8');
+
+    // Count occurrences to ensure uniqueness
+    let count = 0;
+    let idx = 0;
+    while ((idx = original.indexOf(oldText, idx)) !== -1) {
+      count++;
+      idx += oldText.length;
+    }
+
+    if (count === 0) {
+      return { content: `old_text not found in ${filePath}. Make sure it matches exactly (including whitespace and newlines).`, isError: true };
+    }
+    if (count > 1) {
+      return { content: `old_text found ${count} times in ${filePath}. Include more surrounding context to make the match unique.`, isError: true };
+    }
+
+    const updated = original.replace(oldText, newText);
+    fs.writeFileSync(filePath, updated, 'utf-8');
+
+    // Show a compact diff summary
+    const oldLines = oldText.split('\n').length;
+    const newLines = newText.split('\n').length;
+    return {
+      content: `Edited ${filePath}: replaced ${oldLines} line${oldLines !== 1 ? 's' : ''} with ${newLines} line${newLines !== 1 ? 's' : ''}`,
+      isError: false,
+    };
+  } catch (e) {
+    return { content: `Error editing file: ${e instanceof Error ? e.message : String(e)}`, isError: true };
+  }
+}
+
+async function runCommand(input: Record<string, unknown>): Promise<ToolResult> {
+  const command = input.command as string;
+  const cwd = (input.cwd as string) || '/Users/kylsolutions';
+  const timeoutMs = Math.min(
+    Math.max((input.timeout_ms as number) || DEFAULT_CMD_TIMEOUT, 1000),
+    MAX_CMD_TIMEOUT
+  );
+
+  if (!command) return { content: 'Missing required parameter: command', isError: true };
+  if (!isPathAllowed(cwd)) return pathDenied(cwd);
+
+  // Verify cwd exists
+  if (!fs.existsSync(cwd)) {
+    return { content: `Working directory not found: ${cwd}`, isError: true };
+  }
+
+  try {
+    console.log(`[tool] run_command: ${command} (cwd: ${cwd}, timeout: ${timeoutMs}ms)`);
+
+    const { stdout, stderr } = await execAsync(command, {
+      cwd,
+      timeout: timeoutMs,
+      maxBuffer: MAX_CMD_OUTPUT,
+      shell: '/bin/bash',
+      env: { ...process.env, FORCE_COLOR: '0' }, // no ANSI color codes
+    });
+
+    let output = '';
+    if (stdout.trim()) output += stdout.trim();
+    if (stderr.trim()) {
+      if (output) output += '\n\n--- stderr ---\n';
+      output += stderr.trim();
+    }
+
+    if (!output) output = '(no output)';
+
+    // Truncate if too long
+    if (output.length > MAX_CMD_OUTPUT) {
+      output = output.slice(0, MAX_CMD_OUTPUT) + '\n\n... [truncated at 256KB]';
+    }
+
+    return { content: output, isError: false };
+  } catch (e: unknown) {
+    const err = e as { stdout?: string; stderr?: string; code?: number; killed?: boolean; message?: string };
+
+    // Command exited with non-zero but produced output
+    if (err.stdout || err.stderr) {
+      let output = '';
+      if (err.stdout?.trim()) output += err.stdout.trim();
+      if (err.stderr?.trim()) {
+        if (output) output += '\n\n--- stderr ---\n';
+        output += err.stderr.trim();
+      }
+      if (err.killed) {
+        output += `\n\n[Process killed — timeout after ${timeoutMs / 1000}s]`;
+      } else if (err.code !== undefined) {
+        output += `\n\n[Exit code: ${err.code}]`;
+      }
+      return { content: output || '(no output)', isError: true };
+    }
+
+    return { content: `Command failed: ${err.message || String(e)}`, isError: true };
+  }
+}
+
 // ─── Dispatcher ─────────────────────────────────────────────────────────────
 
 export async function executeTool(
@@ -235,6 +387,11 @@ export async function executeTool(
   input: Record<string, unknown>
 ): Promise<ToolResult> {
   console.log(`[tool] executing: ${name}`, JSON.stringify(input).slice(0, 200));
+
+  // Route MCP-namespaced tools (e.g. "github__search_repositories")
+  if (mcpManager.isMCPTool(name)) {
+    return mcpManager.callTool(name, input);
+  }
 
   switch (name) {
     case 'read_file':
@@ -245,6 +402,12 @@ export async function executeTool(
       return grepFiles(input);
     case 'web_fetch':
       return webFetch(input);
+    case 'write_file':
+      return writeFile(input);
+    case 'edit_file':
+      return editFile(input);
+    case 'run_command':
+      return runCommand(input);
     default:
       return { content: `Unknown tool: ${name}`, isError: true };
   }

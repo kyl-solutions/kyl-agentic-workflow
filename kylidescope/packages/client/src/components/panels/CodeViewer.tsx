@@ -54,8 +54,8 @@ export function CodeViewer({ filePath }: Props) {
     return (
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
-          <div className="text-white/10 text-sm font-mono mb-1">SELECT A FILE</div>
-          <div className="text-white/8 text-xs font-mono">Click a file in the tree to view it</div>
+          <div className="text-signal-data/15 text-sm font-mono mb-1">SELECT A FILE</div>
+          <div className="text-signal-data/10 text-xs font-mono">Click a file in the tree to view it</div>
         </div>
       </div>
     );
@@ -64,7 +64,7 @@ export function CodeViewer({ filePath }: Props) {
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center">
-        <span className="text-white/20 text-xs font-mono">Loading...</span>
+        <span className="text-signal-data/20 text-xs font-mono">Loading...</span>
       </div>
     );
   }
@@ -84,10 +84,10 @@ export function CodeViewer({ filePath }: Props) {
   return (
     <div className="h-full flex flex-col">
       {/* File header */}
-      <div className="px-3 py-1.5 border-b border-white/5 flex items-center gap-2 shrink-0">
+      <div className="px-3 py-1.5 border-b border-signal-data/5 flex items-center gap-2 shrink-0">
         <span className="text-[10px] font-mono text-signal-data/60 font-bold">{file.name}</span>
-        <span className="text-[8px] font-mono text-white/20">{file.ext.toUpperCase()}</span>
-        <span className="text-[8px] font-mono text-white/15 ml-auto">
+        <span className="text-[8px] font-mono text-signal-data/25">{file.ext.toUpperCase()}</span>
+        <span className="text-[8px] font-mono text-signal-data/15 ml-auto">
           {lines.length} lines · {formatSize(file.size)}
         </span>
       </div>
@@ -96,9 +96,9 @@ export function CodeViewer({ filePath }: Props) {
       <div className="flex-1 overflow-auto">
         <div className="flex min-w-0">
           {/* Line numbers */}
-          <div className="shrink-0 select-none text-right pr-3 pl-2 py-2 border-r border-white/5">
+          <div className="shrink-0 select-none text-right pr-3 pl-2 py-2 border-r border-signal-data/5">
             {lines.map((_, i) => (
-              <div key={i} className="text-[10px] font-mono text-white/15 leading-[1.6]">
+              <div key={i} className="text-[10px] font-mono text-signal-data/15 leading-[1.6]">
                 {i + 1}
               </div>
             ))}
@@ -106,7 +106,7 @@ export function CodeViewer({ filePath }: Props) {
 
           {/* Code */}
           <pre className="flex-1 px-3 py-2 overflow-x-auto">
-            <code className="text-[11px] font-mono text-white/70 leading-[1.6] block">
+            <code className="text-[11px] font-mono text-signal-data/60 leading-[1.6] block">
               {file.content}
             </code>
           </pre>

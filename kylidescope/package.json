@@ -10,7 +10,9 @@
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
     "dev:client": "npm run dev -w packages/client",
     "dev:server": "npm run dev -w packages/server",
-    "build": "npm run build -w packages/server && npm run build -w packages/client"
+    "build": "npm run build -w packages/server && npm run build -w packages/client",
+    "tauri": "concurrently \"npm run dev:server\" \"npm run tauri:dev -w packages/client\"",
+    "tauri:build": "npm run build -w packages/server && npm run tauri:build -w packages/client"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

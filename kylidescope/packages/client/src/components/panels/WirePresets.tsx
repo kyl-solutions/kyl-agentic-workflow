@@ -84,7 +84,7 @@ export function WirePresets() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <div className="text-[9px] font-mono tracking-widest text-white/30">WIRE PRESETS</div>
+        <div className="text-[9px] font-mono tracking-widest text-signal-data/30">WIRE PRESETS</div>
         <button
           onClick={() => setShowSave(!showSave)}
           className="text-[9px] font-mono text-signal-data/50 hover:text-signal-data/80 transition-colors"
@@ -95,23 +95,23 @@ export function WirePresets() {
 
       {/* Save form */}
       {showSave && (
-        <div className="bg-black/20 rounded-lg border border-white/5 p-3 space-y-2">
+        <div className="bg-rack-body/50 rounded-lg border border-signal-data/5 p-3 space-y-2">
           <input
             type="text"
             value={newName}
             onChange={e => setNewName(e.target.value)}
             placeholder="Preset name (e.g. Client Work)"
-            className="w-full bg-black/30 border border-white/10 rounded px-3 py-1.5 text-xs font-mono text-white/80 focus:outline-none focus:border-signal-data/30"
+            className="w-full bg-rack-body border border-signal-data/10 rounded px-3 py-1.5 text-xs font-mono text-signal-data/70 focus:outline-none focus:border-signal-data/30"
           />
           <input
             type="text"
             value={newDesc}
             onChange={e => setNewDesc(e.target.value)}
             placeholder="Description (optional)"
-            className="w-full bg-black/30 border border-white/10 rounded px-3 py-1.5 text-xs font-mono text-white/60 focus:outline-none focus:border-signal-data/30"
+            className="w-full bg-rack-body border border-signal-data/10 rounded px-3 py-1.5 text-xs font-mono text-signal-data/55 focus:outline-none focus:border-signal-data/30"
           />
           <div className="flex items-center justify-between">
-            <span className="text-[8px] font-mono text-white/20">
+            <span className="text-[8px] font-mono text-signal-data/20">
               {wires.length} wire{wires.length !== 1 ? 's' : ''} will be saved
             </span>
             <button
@@ -127,7 +127,7 @@ export function WirePresets() {
 
       {/* Preset list */}
       {presets.length === 0 ? (
-        <div className="text-[10px] font-mono text-white/15 py-2">
+        <div className="text-[10px] font-mono text-signal-data/15 py-2">
           No presets saved. Wire your machines and save a configuration.
         </div>
       ) : (
@@ -140,13 +140,13 @@ export function WirePresets() {
                 className={`rounded-lg border p-3 transition-colors ${
                   isActive
                     ? 'bg-signal-data/5 border-signal-data/20'
-                    : 'bg-black/10 border-white/5 hover:border-white/10'
+                    : 'bg-rack-body/50 border-signal-data/5 hover:border-signal-data/15'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono font-bold text-white/70">
+                      <span className="text-[11px] font-mono font-bold text-signal-data/65">
                         {preset.name}
                       </span>
                       {isActive && (
@@ -156,9 +156,9 @@ export function WirePresets() {
                       )}
                     </div>
                     {preset.description && (
-                      <div className="text-[9px] font-mono text-white/30 mt-0.5">{preset.description}</div>
+                      <div className="text-[9px] font-mono text-signal-data/30 mt-0.5">{preset.description}</div>
                     )}
-                    <div className="text-[8px] font-mono text-white/15 mt-1">
+                    <div className="text-[8px] font-mono text-signal-data/15 mt-1">
                       {preset.wires.length} wire{preset.wires.length !== 1 ? 's' : ''} · {new Date(preset.createdAt).toLocaleDateString()}
                     </div>
                   </div>
